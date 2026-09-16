@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0813">
+<title>Null Delusions</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🜂</text></svg>">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Outfit:wght@500;700;800&display=swap');
+
+  :root {
+    --paper: #faf9fc;
+    --paper-raised: #ffffff;
+    --ink: #201c2c;
+    --muted: #8b84a0;
+    --line: rgba(32, 28, 44, 0.09);
+    --accent: #7c5cf0;
+    --accent-2: #c77df0;
+    --accent-soft: #ece6fc;
+    --user-bubble: #f0eafd;
+    --glow: 0 0 0 rgba(0, 0, 0, 0);
+    --danger: #e0537a;
+    --code-bg: rgba(32, 28, 44, 0.05);
+    --shadow: 0 18px 40px -20px rgba(32, 20, 60, 0.25);
+  }
+
+  :root[data-theme="dark"] {
+    --paper: #0b0813;
+    --paper-raised: #17111f;
+    --ink: #f1ecfb;
+    --muted: #948da8;
+    --line: rgba(241, 236, 251, 0.09);
+    --accent: #8f7cf7;
+    --accent-2: #e08bf9;
+    --accent-soft: #241a3b;
+    --user-bubble: #1e1730;
+    --glow: 0 0 22px rgba(143, 124, 247, 0.45);
+    --danger: #f78fae;
+    --code-bg: rgba(241, 236, 251, 0.06);
+    --shadow: 0 25px 60px -20px rgba(0, 0, 0, 0.55);
+  }
+
+  * { box-sizing: border-box; }
+  ::selection { background: var(--accent); color: #fff; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: 'Space Grotesk', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.25s, color 0.25s;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* ---------- Ambient aurora background ---------- */
+  .aurora {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .aurora span {
+    position: absolute;
+    width: 46vw;
+    height: 46vw;
+    max-width: 560px;
+    max-height: 560px;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.35;
+    animation: drift 22s ease-in-out infinite;
+  }
+  .aurora span:nth-child(1) {
+    top: -12%; left: -8%;
+    background: radial-gradient(circle, var(--accent), transparent 70%);
+    animation-delay: 0s;
+  }
+  .aurora span:nth-child(2) {
+    top: 8%; right: -14%;
+    background: radial-gradient(circle, var(--accent-2), transparent 70%);
+    animation-delay: -7s;
+  }
+  .aurora span:nth-child(3) {
+    bottom: -18%; left: 20%;
+    background: radial-gradient(circle, var(--accent), transparent 70%);
+    animation-delay: -14s;
+  }
+  :root:not([data-theme="dark"]) .aurora span { opacity: 0.18; }
+
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(4%, 6%) scale(1.08); }
+    66% { transform: translate(-5%, -3%) scale(0.95); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aurora span { animation: none; }
+  }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 28px 24px 20px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 20px;
+  }
+
+  .mark {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-shadow: var(--glow);
+    transition: text-shadow 0.2s;
+  }
+
+  .mark-dot {
+    width: 0;
+    height: 0;
+    flex-shrink: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-bottom: 10px solid var(--accent);
+    filter: drop-shadow(var(--glow));
+  }
+
+  .mark-sub {
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    border-left: 1px solid var(--line);
+    padding-left: 9px;
+    margin-left: 1px;
+  }
+
+  header button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font: 400 13px 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    padding: 6px 4px;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  header button:hover { color: var(--ink); border-color: var(--line); }
+
+  .header-actions { display: flex; align-items: center; gap: 14px; }
+
+  #theme-toggle {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  #theme-toggle:hover { border-color: var(--line); background: var(--accent-soft); }
+
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 2px 28px;
+    scroll-behavior: smooth;
+  }
+
+  .welcome {
+    padding: 12vh 0 20px;
+    max-width: 480px;
+    animation: rise 0.4s ease both;
+  }
+
+  .welcome h2 {
+    margin: 0 0 10px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-shadow: var(--glow);
+    background: linear-gradient(120deg, var(--ink) 40%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .welcome p {
+    margin: 0 0 22px;
+    color: var(--muted);
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--paper-raised);
+    color: var(--ink);
+    font: 400 13px 'Space Grotesk', sans-serif;
+    padding: 9px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s, background 0.15s;
+  }
+
+  .chip:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-1px);
+  }
+
+  .message {
+    max-width: 84%;
+    margin: 0 0 18px;
+    animation: rise 0.3s ease both;
+  }
+
+  .message.user { margin-left: auto; }
+
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 2px 6px;
+    color: var(--muted);
+    font: 500 11px 'Space Grotesk', sans-serif;
+    letter-spacing: 0.01em;
+  }
+
+  .message.user .label { justify-content: flex-end; }
+
+  .bubble-wrap { position: relative; }
+
+  .bubble {
+    padding: 13px 16px;
+    border-radius: 16px;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    font-size: 15px;
+    line-height: 1.65;
+    box-shadow: var(--shadow);
+  }
+
+  .bubble p { margin: 0 0 10px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble ul, .bubble ol { margin: 8px 0; padding-left: 20px; }
+  .bubble li { margin: 3px 0; }
+  .bubble a { color: var(--accent); }
+  .bubble code {
+    background: var(--code-bg);
+    padding: 2px 5px;
+    border-radius: 5px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 0.88em;
+  }
+  .bubble pre {
+    position: relative;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 14px;
+    overflow-x: auto;
+    margin: 10px 0;
+  }
+  .bubble pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.85em;
+    line-height: 1.55;
+  }
+  .copy-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    border: 1px solid var(--line);
+    background: var(--paper-raised);
+    color: var(--muted);
+    font: 400 11px 'Space Grotesk', sans-serif;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+  }
+  .bubble pre:hover .copy-btn { opacity: 1; }
+  .copy-btn:hover { color: var(--ink); }
+
+  .msg-copy {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--paper-raised);
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+  }
+  .bubble-wrap:hover .msg-copy { opacity: 1; }
+  .msg-copy:hover { color: var(--accent); }
+
+  .user .bubble {
+    background: var(--user-bubble);
+    border-color: transparent;
+    border-bottom-right-radius: 4px;
+    white-space: pre-wrap;
+  }
+
+  .assistant .bubble { border-bottom-left-radius: 4px; }
+  .assistant.error .bubble { border-color: var(--danger); color: var(--danger); }
+
+  .cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    background: var(--accent);
+    vertical-align: text-bottom;
+    margin-left: 1px;
+    animation: blink 0.9s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .typing {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px 2px;
+  }
+  .typing span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    animation: bounce 1.1s infinite ease-in-out;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.15s; }
+  .typing span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+    40% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  form {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 8px 8px 8px 18px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.15s;
+  }
+  form:focus-within { border-color: var(--accent); }
+
+  textarea {
+    flex: 1;
+    min-height: 24px;
+    max-height: 140px;
+    resize: none;
+    border: none;
+    padding: 8px 0;
+    color: var(--ink);
+    background: transparent;
+    font: 15px 'Space Grotesk', sans-serif;
+    outline: none;
+    line-height: 1.5;
+  }
+
+  textarea::placeholder { color: var(--muted); }
+
+  form button.send-btn {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.15s, opacity 0.15s;
+  }
+
+  form button.send-btn:hover { background: var(--accent); transform: translateY(-1px); }
+  form button.send-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+  form button.send-btn.stop { background: var(--danger); }
+
+  .hint {
+    margin: 10px 2px 0;
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font: 400 12px 'Space Grotesk', sans-serif;
+  }
+
+  .hint .status { display: flex; align-items: center; gap: 6px; }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--muted);
+  }
+  .dot.ok { background: #59d18f; }
+  .dot.bad { background: var(--danger); }
+
+  .scroll-fab {
+    position: sticky;
+    bottom: 96px;
+    align-self: center;
+    margin-bottom: -60px;
+    border: 1px solid var(--line);
+    background: var(--paper-raised);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font: 400 12px 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    display: none;
+  }
+  .scroll-fab.show { display: inline-block; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .message { animation: none; }
+    form button:hover { transform: none; }
+  }
+
+  @media (max-width: 560px) {
+    .shell { padding: 20px 16px 14px; }
+    .welcome { padding-top: 8vh; }
+    .welcome h2 { font-size: 26px; }
+    .message { max-width: 94%; }
+  }
+</style>
+</head>
+<body>
+  <div class="aurora"><span></span><span></span><span></span></div>
+
+  <div class="shell">
+    <header>
+      <div class="mark"><span class="mark-dot"></span>Null Delusions<span class="mark-sub">hallucination guard on</span></div>
+      <div class="header-actions">
+        <button id="theme-toggle" type="button" aria-label="Toggle dark mode">☾</button>
+        <button id="reset" type="button">New chat</button>
+      </div>
+    </header>
+
+    <section id="messages" aria-live="polite">
+      <div class="welcome">
+        <h2>What are we working through?</h2>
+        <p>Ask a question, paste an idea, or start with something unfinished. Every answer is checked against a strict no-guessing policy before it reaches you.</p>
+        <div class="chips">
+          <button class="chip" type="button">Explain a tricky concept simply</button>
+          <button class="chip" type="button">Review this code for bugs</button>
+          <button class="chip" type="button">Help me think through a decision</button>
+          <button class="chip" type="button">Draft something and tighten it up</button>
+        </div>
+      </div>
+    </section>
+
+    <button class="scroll-fab" id="scroll-fab" type="button">↓ New messages</button>
+
+    <form id="chat-form">
+      <textarea id="message" placeholder="Write a message..." aria-label="Message" rows="1"></textarea>
+      <button class="send-btn" id="send" type="submit" aria-label="Send">↗</button>
+    </form>
+    <p class="hint">
+      <span>Enter to send · Shift + Enter for a new line</span>
+      <span class="status"><span class="dot" id="status-dot"></span><span id="status-text">checking connection…</span></span>
+    </p>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+  <script>
+    const form = document.querySelector('#chat-form');
+    const input = document.querySelector('#message');
+    const messages = document.querySelector('#messages');
+    const send = document.querySelector('#send');
+    const reset = document.querySelector('#reset');
+    const themeToggle = document.querySelector('#theme-toggle');
+    const scrollFab = document.querySelector('#scroll-fab');
+    const statusDot = document.querySelector('#status-dot');
+    const statusText = document.querySelector('#status-text');
+    const root = document.documentElement;
+
+    const HISTORY_KEY = 'nd_history_v1';
+    let generating = false;
+    let abortController = null;
+
+    // ---------- theme ----------
+    function applyTheme(theme) {
+      root.setAttribute('data-theme', theme);
+      themeToggle.textContent = theme === 'dark' ? '☼' : '☾';
+      try { localStorage.setItem('theme', theme); } catch (e) {}
+    }
+    (function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) {}
+      applyTheme(saved || 'dark');
+    })();
+    themeToggle.addEventListener('click', () => {
+      applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    // ---------- markdown ----------
+    let mdReady = typeof marked !== 'undefined';
+    if (mdReady) {
+      marked.setOptions({ breaks: true, gfm: true });
+    }
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function renderMarkdown(text) {
+      const safe = escapeHtml(text);
+      if (mdReady) {
+        try { return marked.parse(safe); } catch (e) { /* fall through */ }
+      }
+      return `<p>${safe.replace(/\n/g, '<br>')}</p>`;
+    }
+    function decorateCodeBlocks(bubble) {
+      bubble.querySelectorAll('pre').forEach((pre) => {
+        if (pre.querySelector('.copy-btn')) return;
+        const btn = document.createElement('button');
+        btn.className = 'copy-btn';
+        btn.type = 'button';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', () => {
+          const code = pre.querySelector('code')?.innerText ?? pre.innerText;
+          navigator.clipboard.writeText(code).then(() => {
+            btn.textContent = 'Copied';
+            setTimeout(() => (btn.textContent = 'Copy'), 1200);
+          });
+        });
+        pre.appendChild(btn);
+      });
+    }
+
+    // ---------- history persistence (local display cache only) ----------
+    function saveHistory() {
+      const items = [...messages.querySelectorAll('.message')].map((el) => ({
+        type: el.classList.contains('user') ? 'user' : 'assistant',
+        error: el.classList.contains('error'),
+        text: el.dataset.raw || '',
+      }));
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(items)); } catch (e) {}
+    }
+    function loadHistory() {
+      let items = [];
+      try { items = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch (e) {}
+      if (!items.length) return false;
+      document.querySelector('.welcome')?.remove();
+      items.forEach((item) => {
+        addMessage(item.type === 'user' ? 'You' : 'Null Delusions', item.text, item.type, { error: item.error, persist: false });
+      });
+      return true;
+    }
+
+    // ---------- messages ----------
+    function isNearBottom() {
+      return messages.scrollHeight - messages.scrollTop - messages.clientHeight < 80;
+    }
+
+    function addMessage(label, text, type, opts = {}) {
+      const item = document.createElement('article');
+      item.className = `message ${type}` + (opts.error ? ' error' : '');
+      item.dataset.raw = text;
+      item.innerHTML = `
+        <div class="label">${label}</div>
+        <div class="bubble-wrap">
+          <div class="bubble"></div>
+          <button class="msg-copy" type="button" title="Copy message">⧉</button>
+        </div>`;
+      const bubble = item.querySelector('.bubble');
+      if (type === 'user') {
+        bubble.textContent = text;
+      } else {
+        bubble.innerHTML = renderMarkdown(text);
+        decorateCodeBlocks(bubble);
+      }
+      item.querySelector('.msg-copy').addEventListener('click', () => {
+        navigator.clipboard.writeText(item.dataset.raw || '');
+      });
+      messages.appendChild(item);
+      const stick = opts.persist === false ? true : isNearBottom();
+      if (stick) messages.scrollTop = messages.scrollHeight;
+      if (opts.persist !== false) saveHistory();
+      return item;
+    }
+
+    messages.addEventListener('scroll', () => {
+      scrollFab.classList.toggle('show', !isNearBottom());
+    });
+    scrollFab.addEventListener('click', () => {
+      messages.scrollTop = messages.scrollHeight;
+    });
+
+    // ---------- streaming submit ----------
+    function setGenerating(state) {
+      generating = state;
+      input.disabled = state;
+      send.textContent = state ? '■' : '↗';
+      send.classList.toggle('stop', state);
+      send.setAttribute('aria-label', state ? 'Stop' : 'Send');
+    }
+
+    async function streamReply(assistantEl) {
+      const bubble = assistantEl.querySelector('.bubble');
+      bubble.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+      let full = '';
+      let firstChunk = true;
+
+      abortController = new AbortController();
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: pendingMessage }),
+        signal: abortController.signal,
+      });
+
+      if (!response.ok || !response.body) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail || `Request failed (${response.status})`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split('\n\n');
+        buffer = parts.pop();
+        for (const part of parts) {
+          const line = part.trim();
+          if (!line.startsWith('data:')) continue;
+          const payload = JSON.parse(line.slice(5).trim());
+          if (payload.type === 'chunk') {
+            if (firstChunk) { bubble.innerHTML = ''; firstChunk = false; }
+            full += payload.text;
+            bubble.innerHTML = renderMarkdown(full) + '<span class="cursor"></span>';
+            assistantEl.dataset.raw = full;
+            if (isNearBottom()) messages.scrollTop = messages.scrollHeight;
+          } else if (payload.type === 'error') {
+            throw new Error(payload.message);
+          } else if (payload.type === 'done') {
+            // handled after loop
+          }
+        }
+      }
+
+      bubble.innerHTML = renderMarkdown(full || '(empty response)');
+      decorateCodeBlocks(bubble);
+      assistantEl.dataset.raw = full;
+      saveHistory();
+    }
+
+    let pendingMessage = '';
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (generating) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      document.querySelector('.welcome')?.remove();
+      addMessage('You', text, 'user');
+      input.value = '';
+      input.style.height = 'auto';
+      pendingMessage = text;
+
+      setGenerating(true);
+      const assistantEl = addMessage('Null Delusions', '', 'assistant', { persist: false });
+
+      try {
+        await streamReply(assistantEl);
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          assistantEl.querySelector('.bubble').innerHTML += ' <em>(stopped)</em>';
+        } else {
+          assistantEl.classList.add('error');
+          assistantEl.querySelector('.bubble').textContent = error.message || 'Something went wrong.';
+          assistantEl.dataset.raw = error.message || 'Something went wrong.';
+        }
+      } finally {
+        setGenerating(false);
+        abortController = null;
+        input.focus();
+        saveHistory();
+      }
+    });
+
+    send.addEventListener('click', (event) => {
+      if (generating) {
+        event.preventDefault();
+        abortController?.abort();
+      }
+    });
+
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        input.value = chip.textContent;
+        input.dispatchEvent(new Event('input'));
+        input.focus();
+      });
+    });
+
+    reset.addEventListener('click', async () => {
+      if (generating) abortController?.abort();
+      await fetch('/api/reset', { method: 'POST' });
+      try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+      messages.innerHTML = `<div class="welcome">
+        <h2>What are we working through?</h2>
+        <p>Ask a question, paste an idea, or start with something unfinished. Every answer is checked against a strict no-guessing policy before it reaches you.</p>
+        <div class="chips">
+          <button class="chip" type="button">Explain a tricky concept simply</button>
+          <button class="chip" type="button">Review this code for bugs</button>
+          <button class="chip" type="button">Help me think through a decision</button>
+          <button class="chip" type="button">Draft something and tighten it up</button>
+        </div>
+      </div>`;
+      document.querySelectorAll('.chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          input.value = chip.textContent;
+          input.dispatchEvent(new Event('input'));
+          input.focus();
+        });
+      });
+      input.focus();
+    });
+
+    // ---------- connection status ----------
+    async function checkHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        if (data.api_key_configured) {
+          statusDot.className = 'dot ok';
+          statusText.textContent = data.model;
+        } else {
+          statusDot.className = 'dot bad';
+          statusText.textContent = 'no API key configured';
+        }
+      } catch (e) {
+        statusDot.className = 'dot bad';
+        statusText.textContent = 'server unreachable';
+      }
+    }
+    checkHealth();
+
+    // ---------- restore local history on load ----------
+    loadHistory();
+  </script>
+</body>
+</html>
