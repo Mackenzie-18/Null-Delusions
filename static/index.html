@@ -633,7 +633,7 @@
       messages.scrollTop = messages.scrollHeight;
     });
 
-    // ---------- streaming submit ----------
+    // ---------- submit ----------
     function setGenerating(state) {
       generating = state;
       input.disabled = state;
@@ -642,11 +642,9 @@
       send.setAttribute('aria-label', state ? 'Stop' : 'Send');
     }
 
-    async function streamReply(assistantEl) {
+    async function fetchReply(assistantEl) {
       const bubble = assistantEl.querySelector('.bubble');
       bubble.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
-      let full = '';
-      let firstChunk = true;
 
       abortController = new AbortController();
       const response = await fetch('/api/chat', {
@@ -656,43 +654,17 @@
         signal: abortController.signal,
       });
 
-      if (!response.ok || !response.body) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.detail || `Request failed (${response.status})`);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(typeof data.detail === 'string' ? data.detail : `Request failed (${response.status})`);
       }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split('\n\n');
-        buffer = parts.pop();
-        for (const part of parts) {
-          const line = part.trim();
-          if (!line.startsWith('data:')) continue;
-          const payload = JSON.parse(line.slice(5).trim());
-          if (payload.type === 'chunk') {
-            if (firstChunk) { bubble.innerHTML = ''; firstChunk = false; }
-            full += payload.text;
-            bubble.innerHTML = renderMarkdown(full) + '<span class="cursor"></span>';
-            assistantEl.dataset.raw = full;
-            if (isNearBottom()) messages.scrollTop = messages.scrollHeight;
-          } else if (payload.type === 'error') {
-            throw new Error(payload.message);
-          } else if (payload.type === 'done') {
-            // handled after loop
-          }
-        }
-      }
-
-      bubble.innerHTML = renderMarkdown(full || '(empty response)');
+      const reply = data.reply || '(empty response)';
+      const stick = isNearBottom();
+      bubble.innerHTML = renderMarkdown(reply);
       decorateCodeBlocks(bubble);
-      assistantEl.dataset.raw = full;
-      saveHistory();
+      assistantEl.dataset.raw = reply;
+      if (stick) messages.scrollTop = messages.scrollHeight;
     }
 
     let pendingMessage = '';
@@ -713,10 +685,11 @@
       const assistantEl = addMessage('Null Delusions', '', 'assistant', { persist: false });
 
       try {
-        await streamReply(assistantEl);
+        await fetchReply(assistantEl);
       } catch (error) {
         if (error.name === 'AbortError') {
-          assistantEl.querySelector('.bubble').innerHTML += ' <em>(stopped)</em>';
+          assistantEl.querySelector('.bubble').innerHTML = '<em>(stopped)</em>';
+          assistantEl.dataset.raw = '(stopped)';
         } else {
           assistantEl.classList.add('error');
           assistantEl.querySelector('.bubble').textContent = error.message || 'Something went wrong.';
@@ -782,23 +755,18 @@
     });
 
     // ---------- connection status ----------
-    async function checkHealth() {
+    async function checkServer() {
       try {
-        const res = await fetch('/api/health');
-        const data = await res.json();
-        if (data.api_key_configured) {
-          statusDot.className = 'dot ok';
-          statusText.textContent = data.model;
-        } else {
-          statusDot.className = 'dot bad';
-          statusText.textContent = 'no API key configured';
-        }
+        const res = await fetch('/', { cache: 'no-store' });
+        if (!res.ok) throw new Error();
+        statusDot.className = 'dot ok';
+        statusText.textContent = 'server connected';
       } catch (e) {
         statusDot.className = 'dot bad';
         statusText.textContent = 'server unreachable';
       }
     }
-    checkHealth();
+    checkServer();
 
     // ---------- restore local history on load ----------
     loadHistory();
